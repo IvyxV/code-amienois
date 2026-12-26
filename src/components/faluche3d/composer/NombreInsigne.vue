@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { EXEMPLAIRES_MAX } from "../../../core/insignesVelours";
 
-defineProps<{ nom: string }>();
+const { min = 1, max = EXEMPLAIRES_MAX } = defineProps<{ nom: string; min?: number; max?: number }>();
 const nombre = defineModel<number>({ default: 1 });
 
 const bouton = { variant: "outlined", density: "comfortable" } as const;
@@ -9,15 +9,9 @@ const bouton = { variant: "outlined", density: "comfortable" } as const;
 
 <template>
     <div class="nombre" role="group" :aria-label="`Nombre : ${nom}`">
-        <v-btn v-bind="bouton" icon="mdi-minus" aria-label="Un de moins" :disabled="nombre <= 1" @click="nombre--" />
-        <output class="nombre__valeur">×{{ nombre }}</output>
-        <v-btn
-            v-bind="bouton"
-            icon="mdi-plus"
-            aria-label="Un de plus"
-            :disabled="nombre >= EXEMPLAIRES_MAX"
-            @click="nombre++"
-        />
+        <v-btn v-bind="bouton" icon="mdi-minus" aria-label="Un de moins" :disabled="nombre <= min" @click="nombre--" />
+        <output class="nombre__valeur">{{ min ? "×" : "" }}{{ nombre }}</output>
+        <v-btn v-bind="bouton" icon="mdi-plus" aria-label="Un de plus" :disabled="nombre >= max" @click="nombre++" />
     </div>
 </template>
 

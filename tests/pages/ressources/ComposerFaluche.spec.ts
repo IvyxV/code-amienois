@@ -205,6 +205,17 @@ describe("formulaire", () => {
         expect(modelValue).toMatchObject({ insignes: ["ancre"], nombres: { hache: 2 } });
     });
 
+    it("années sabbatiques et équivalence se règlent sous les années, sans ouvrir de menu", async () => {
+        const modelValue = reactive({ ...reponsesVierges(), filiere: "sciences", annee: 1 });
+        const wrapper = mount(FormulaireFaluche, { props: { modelValue } });
+        const plus = (nom: string) =>
+            wrapper.find(`[aria-label="Nombre : ${nom}"] [aria-label="Un de plus"]`).trigger("click");
+        await plus("Années sabbatiques");
+        for (let i = 0; i < 3; i++) await plus("Années d'équivalence");
+        expect(modelValue.signes).toEqual({ 1: { sabbatique: 1, equivalences: 3, niveau: 3 } });
+        expect(wrapper.find('[aria-label="Diplômes obtenus"]').text()).toContain("3e : Licence");
+    });
+
     it("cocher un insigne remplace celui de la même famille", async () => {
         const modelValue = reponsesVierges();
         const wrapper = mount(FormulaireFaluche, { props: { modelValue } });

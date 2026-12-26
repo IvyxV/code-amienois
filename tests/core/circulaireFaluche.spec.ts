@@ -195,6 +195,9 @@ describe("circulaire d'une seule filière", () => {
             });
         const debut = ["Palmes_sciences", "Etoile", "Etoile*", "L_0", "L_E", "L_E", "L_E", "Double_palme"];
         expect(pieces(etudes())).toEqual(debut);
+        const rt = { filiere: "sciences", specialite: "autre", specialiteInitiales: "RT", annee: 1 };
+        const parcours = [{ ...autresEtudesVierges(), ...rt, quand: "apres" as const }];
+        expect(pieces(etudes({ parcours }))).toEqual([...debut, "Palmes_sciences", "Etoile"]);
         // La suite reprend à l'année d'après : ici le master, avec son emblème
         expect(pieces(etudes({ annee: 5 }))).toEqual([...debut, "Palmes_sciences", "Etoile", "Etoile"]);
         // Encore deux années sabbatiques une fois l'équivalence obtenue

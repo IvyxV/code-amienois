@@ -5,6 +5,7 @@ import { ANNEES_MAX, SUITE_MAX, sigleAnnee } from "../../../core/cursus";
 import { DRAPEAUX } from "../../../core/drapeaux";
 import { estEnLettres, FILIERES, RATTACHEMENTS, SPECIALITES } from "../../../core/filieres";
 import type { AutresEtudes, Etudes, SignesAnnee } from "../../../core/reponsesFaluche";
+import NombreInsigne from "./NombreInsigne.vue";
 
 /** Études dans une filière : celles du baptême, ou d'autres. */
 const etudes = defineModel<Etudes | AutresEtudes>({ required: true });
@@ -93,36 +94,48 @@ const pays = [{ title: "Non", value: "" }, ...Object.keys(DRAPEAUX).map((nom) =>
 const anneeVoulue = ref(0);
 /** Année dont on choisit les signes. */
 const anneeSignes = computed({
-    get: () => (validees.value.includes(anneeVoulue.value) ? anneeVoulue.value : derniere.value),
+    get: () => (faites.value.includes(anneeVoulue.value) ? anneeVoulue.value : derniere.value),
     set: (annee) => (anneeVoulue.value = annee),
 });
 const signes = computed(() => etudes.value.signes[anneeSignes.value] ?? {});
-const noter = (signe: SignesAnnee) => (etudes.value.signes[anneeSignes.value] = { ...signes.value, ...signe });
-const suites = (aucune: string) =>
-    Array.from({ length: SUITE_MAX + 1 }, (_, value) => ({
-        title: value ? `${value} an${value > 1 ? "s" : ""}` : aucune,
-        value,
-    }));
-/** Une équivalence de trois ans après une L1 ratée valide la licence : on propose la fin d'un cycle. */
-function noterEquivalence(equivalences: number) {
-    const finCycle = (annee: number) => filiere.value.cycles.some(({ a }) => a === annee);
-    const suivie = anneeSignes.value + equivalences;
-    const depuisLeDebut = debut.value + equivalences - 1;
-    const refaite = !finCycle(suivie) && finCycle(depuisLeDebut) && depuisLeDebut >= anneeSignes.value;
-    noter({ equivalences, niveau: refaite ? depuisLeDebut : suivie });
-}
-const niveaux = computed(() =>
-    Array.from({ length: (signes.value.equivalences ?? 0) + 1 }, (_, i) => anneeSignes.value + i)
-        .filter((value) => value <= ANNEES_MAX)
-        .map((value) => ({ title: nomAnnee(value), value })),
-);
+const noter = (signe: SignesAnnee, annee = anneeSignes.value) =>
+    (etudes.value.signes[annee] = { ...etudes.value.signes[annee], ...signe });
 const anneesSignes = computed(() =>
-    validees.value.map((value) => {
-        const { niveau: _, ...notes } = etudes.value.signes[value] ?? {};
+    faites.value.map((value) => {
+        const { sabbatique: _s, equivalences: _e, niveau: _n, ...notes } = etudes.value.signes[value] ?? {};
         const nombre = Object.values(notes).filter(Boolean).length;
         const suite = nombre ? `, ${nombre} signe${nombre > 1 ? "s" : ""}` : "";
         return { title: nomAnnee(value) + suite, value };
     }),
+);
+
+const suiteVoulue = ref(0);
+const suiteDe = (annee: number) => etudes.value.signes[annee] ?? {};
+/** Année que suivent des années sabbatiques ou une équivalence : celle qui en a déjà, sinon la dernière. */
+const anneeSuite = computed({
+    get: () => {
+        if (validees.value.includes(suiteVoulue.value)) return suiteVoulue.value;
+        const notee = validees.value.find((annee) => suiteDe(annee).sabbatique || suiteDe(annee).equivalences);
+        return notee ?? derniere.value;
+    },
+    set: (annee) => (suiteVoulue.value = annee),
+});
+const suivante = computed(() => suiteDe(anneeSuite.value));
+/** Une équivalence de trois ans après une L1 ratée valide la licence : on propose la fin d'un cycle. */
+function noterEquivalence(equivalences: number) {
+    const finCycle = (annee: number) => filiere.value.cycles.some(({ a }) => a === annee);
+    const suivie = anneeSuite.value + equivalences;
+    const depuisLeDebut = debut.value + equivalences - 1;
+    const refaite = !finCycle(suivie) && finCycle(depuisLeDebut) && depuisLeDebut >= anneeSuite.value;
+    noter({ equivalences, niveau: refaite ? depuisLeDebut : Math.min(ANNEES_MAX, suivie) }, anneeSuite.value);
+}
+const choixAnnees = (annees: number[]) => annees.map((value) => ({ title: nomAnnee(value), value }));
+const niveaux = computed(() =>
+    choixAnnees(
+        Array.from({ length: (suivante.value.equivalences ?? 0) + 1 }, (_, i) => anneeSuite.value + i).filter(
+            (annee) => annee <= ANNEES_MAX,
+        ),
+    ),
 );
 </script>
 
@@ -195,6 +208,43 @@ const anneesSignes = computed(() =>
                         {{ ordinal(annee) }}<template v-if="fois(annee) > 1"> ×{{ fois(annee) }}</template>
                     </v-chip>
                 </div>
+                <div class="etudes__large" role="group" aria-label="Années sabbatiques et équivalence">
+                    <v-select
+                        v-if="validees.length > 1"
+                        v-model="anneeSuite"
+                        :items="choixAnnees(validees)"
+                        label="Année sabbatique ou équivalence après la"
+                        class="mb-2"
+                    />
+                    <div class="etudes__suite">
+                        <span>Années sabbatiques</span>
+                        <NombreInsigne
+                            nom="Années sabbatiques"
+                            :min="0"
+                            :max="SUITE_MAX"
+                            :model-value="suivante.sabbatique ?? 0"
+                            @update:model-value="(sabbatique) => noter({ sabbatique }, anneeSuite)"
+                        />
+                    </div>
+                    <div class="etudes__suite">
+                        <span>Années d'équivalence</span>
+                        <NombreInsigne
+                            nom="Années d'équivalence"
+                            :min="0"
+                            :max="SUITE_MAX"
+                            :model-value="suivante.equivalences ?? 0"
+                            @update:model-value="noterEquivalence"
+                        />
+                    </div>
+                    <v-select
+                        v-if="suivante.equivalences"
+                        :model-value="niveauAtteint(anneeSuite, suivante)"
+                        :items="niveaux"
+                        label="Dernière année validée par cette équivalence"
+                        class="mt-2"
+                        @update:model-value="(niveau) => noter({ niveau }, anneeSuite)"
+                    />
+                </div>
                 <div v-if="etudes.filiere !== 'prepaSante'" class="etudes__large">
                     <p>Diplômes obtenus à la fin de ces années</p>
                     <v-chip-group v-model="etudes.diplomes" multiple filter column aria-label="Diplômes obtenus">
@@ -206,7 +256,7 @@ const anneesSignes = computed(() =>
                 </div>
                 <v-checkbox v-if="!enDouble" v-model="etudes.prive" label="Établissement privé" class="etudes__large" />
                 <v-expansion-panels class="etudes__large" variant="accordion">
-                    <v-expansion-panel title="Équivalence, année sabbatique, autres signes">
+                    <v-expansion-panel title="Alternance, étranger, autres signes">
                         <v-expansion-panel-text>
                             <div class="etudes">
                                 <v-select
@@ -215,35 +265,14 @@ const anneesSignes = computed(() =>
                                     label="Signes de l'année"
                                     class="etudes__large"
                                 />
-                                <v-select
-                                    :model-value="signes.sabbatique ?? 0"
-                                    :items="suites('Aucune')"
-                                    label="Années sabbatiques ensuite"
-                                    @update:model-value="(sabbatique) => noter({ sabbatique })"
-                                />
-                                <v-select
-                                    :model-value="signes.equivalences ?? 0"
-                                    :items="suites('Aucune')"
-                                    label="Équivalence obtenue ensuite"
-                                    @update:model-value="noterEquivalence"
-                                />
-                                <v-select
-                                    v-if="signes.equivalences"
-                                    :model-value="niveauAtteint(anneeSignes, signes)"
-                                    :items="niveaux"
-                                    label="Dernière année validée par cette équivalence"
-                                    class="etudes__large"
-                                    @update:model-value="(niveau) => noter({ niveau })"
-                                />
                                 <v-checkbox
-                                    v-for="{ cle, nom } in anneeSignes > derniere ? [] : SIGNES"
+                                    v-for="{ cle, nom } in SIGNES"
                                     :key="cle"
                                     :model-value="!!signes[cle]"
                                     :label="nom"
                                     @update:model-value="(coche) => noter({ [cle]: !!coche })"
                                 />
                                 <v-select
-                                    v-if="anneeSignes <= derniere"
                                     :model-value="signes.etranger ?? ''"
                                     :items="pays"
                                     label="Année à l'étranger"
@@ -294,5 +323,16 @@ const anneesSignes = computed(() =>
 
 .etudes__large {
     grid-column: 1 / -1;
+}
+
+.etudes__suite {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.etudes__suite > .nombre {
+    margin: 0 0 4px;
 }
 </style>
