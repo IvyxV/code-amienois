@@ -28,6 +28,7 @@ import {
     BOURREAUX,
     bourreauDe,
     CROIX,
+    couleursPendu,
     croixDe,
     GRELOTS,
     ORDRES,
@@ -373,7 +374,7 @@ function composerCroix(r: Reponses, cle: CroixPortee["cle"], dire: Dire): CroixP
     return {
         cle,
         email,
-        couleurs: rubanFiliere?.couleurs ?? ville!.etude ?? ville!.couleurs,
+        couleurs: croix ? couleursPendu(croix.ruban) : (ville!.etude ?? ville!.couleurs),
         matiere: rubanFiliere?.matiere ?? "velours",
         insignes,
         blason: ville && !retraite ? r.villeEtude : null,

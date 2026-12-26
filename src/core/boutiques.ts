@@ -262,6 +262,7 @@ const VELOURS_LARGE: Partial<Record<NomCouleur, Ligne>> = {
     bordeaux: ["bordeaux", null, 4155048],
     rouge: ["rouge", "rouge-36mm", 4155051],
     violet: ["violet", null, 4155053],
+    fuchsia: ["fuchsia", null, 4155049],
     rose: ["rose", "rose-36mm", 43031493],
     bleuRoi: ["bleu roi", null, 38794311],
     noir: ["noir", null, 33532391],

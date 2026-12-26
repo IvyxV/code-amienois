@@ -14,7 +14,7 @@ export const COULEURS = {
     bleuFonce: "#123a8f",
     violet: "#4d2286",
     violetClair: "#8a3cc0",
-    /** Violet foncé des sages-femmes d'Amiens (article 6). */
+    /** Croix et bourreau des sages-femmes d'Amiens. Leur circulaire est fuchsia. */
     fiolet: "#520739",
     fuchsia: "#c4086f",
     rose: "#d9669a",

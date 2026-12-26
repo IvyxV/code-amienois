@@ -17,6 +17,8 @@ interface Tissu {
 
 interface Description extends Tissu {
     nom: string;
+    /** Couleurs du ruban de croix et de bourreau, si ce ne sont pas celles du circulaire. */
+    couleursPendu?: string[];
     embleme: Embleme;
     /** Filière de santé : ruban circulaire en velours, cochon sur le circulaire. */
     sante?: boolean;
@@ -123,7 +125,8 @@ const DESCRIPTIONS: Record<string, Description> = {
     },
     sageFemme: {
         nom: "Sage-femme",
-        ...velours("fiolet", C.fiolet),
+        ...velours("fiolet", C.fuchsia),
+        couleursPendu: [C.fiolet],
         embleme: insigne("Ankh", "Ânkh"),
         sante: true,
         concours: true,

@@ -162,6 +162,17 @@ describe("textes de la lecture", () => {
         expect(secu({ type: "honoris", secu: "sangle" })).toHaveLength(1);
     });
 
+    it("sage-femme : circulaire fuchsia, ruban de croix et de bourreau fiolet", () => {
+        const { circulaire, croix, pendus } = exemple({
+            filiere: "sageFemme",
+            role: "gm",
+            bourreauRetraite: "sageFemme",
+        });
+        expect(circulaire.couleur).toBe(COULEURS.fuchsia);
+        expect(croix!.couleurs).toEqual([COULEURS.fiolet]);
+        expect(pendus[0].couleur).toBe(COULEURS.fiolet);
+    });
+
     it("le bourreau Inter-Velours est nommé comme sa croix", () => {
         const [texte] = lues({ filiere: "kine", role: "bourreau" }).filter((x) => x.startsWith("Ruban de bourreau"));
         expect(texte).toBe("Ruban de bourreau : bourreau Inter-Velours (sage-femme), en activité");

@@ -117,8 +117,11 @@ export function bourreauDe(filiere: string): string {
     return FILIERES[filiere]?.matiere === "satin" ? "interFilieres" : "";
 }
 
+/** Couleurs du ruban de croix ou de bourreau d'une filière. */
+export const couleursPendu = (filiere: string) => FILIERES[filiere].couleursPendu ?? FILIERES[filiere].couleurs;
+
 export const rubanBourreau = ({ filiere, pointe, pieces }: Bourreau): RubanPendu => ({
-    couleur: FILIERES[filiere].couleurs[0],
+    couleur: couleursPendu(filiere)[0],
     matiere: FILIERES[filiere].matiere,
     longueur: 85.7,
     pointe,
